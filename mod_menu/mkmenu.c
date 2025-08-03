@@ -53,9 +53,20 @@ WMenu *mod_menu_do_menu(WMPlex *mplex, ExtlFn handler, ExtlTab tab,
     extl_table_gets_sizepolicy(param, &par.szplcy, SIZEPOLICY_FULL_BOUNDS);
     par.level=STACKING_LEVEL_MODAL1+1;
 
-    return (WMenu*)mplex_do_attach_new(mplex, &par,
+    WMenu* menu = (WMenu*)mplex_do_attach_new(mplex, &par,
                                        (WRegionCreateFn*)create_menu,
                                        (void*)&fnp);
+
+    if(menu!=NULL){
+        ioncore_grab_pointer_motion((WRegion*)menu,
+                        NULL,
+                        (WMotionHandler*)menu_motion,
+                        (WButtonHandler*)menu_release,
+                        NULL,
+                        NULL);
+    }
+
+    return menu;
 }
 
 

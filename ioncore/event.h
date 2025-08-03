@@ -24,6 +24,8 @@
                                   ButtonPressMask|ButtonReleaseMask| \
                                   FocusChangeMask|EnterWindowMask)
 
+#define IONCORE_EVENTMASK_MENU (IONCORE_EVENTMASK_NORMAL|PointerMotionMask)
+
 #define IONCORE_EVENTMASK_CWINMGR (IONCORE_EVENTMASK_NORMAL| \
                                    SubstructureRedirectMask)
 

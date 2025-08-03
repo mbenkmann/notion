@@ -22,6 +22,12 @@ extern void ioncore_do_handle_motionnotify(XMotionEvent *ev);
 
 extern XEvent *ioncore_current_pointer_event();
 extern WRegion *ioncore_pointer_grab_region();
+extern void ioncore_grab_pointer_motion(WRegion *reg,
+                         WMotionHandler *begin,
+                         WMotionHandler *motion,
+                         WButtonHandler *end,
+                         GrabHandler *keypress,
+                         GrabKilledHandler *killed);
 
 extern bool ioncore_set_drag_handlers(WRegion *reg,
                                       WMotionHandler *begin,

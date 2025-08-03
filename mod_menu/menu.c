@@ -640,7 +640,7 @@ bool menu_init(WMenu *menu, WWindow *par, const WFitParams *fp,
 
     menu_firstfit(menu, params->submenu_mode, &(params->refg));
 
-    window_select_input(&(menu->win), IONCORE_EVENTMASK_NORMAL);
+    window_select_input(&(menu->win), IONCORE_EVENTMASK_MENU);
 
     region_add_bindmap((WRegion*)menu, mod_menu_menu_bindmap);
 

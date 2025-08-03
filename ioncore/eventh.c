@@ -81,6 +81,9 @@ bool ioncore_handle_event(XEvent *ev)
     CASE_EVENT(ButtonPress)
         ioncore_handle_buttonpress(ev);
         break;
+    CASE_EVENT(MotionNotify)
+        ioncore_do_handle_motionnotify(ev);
+        break;
     CASE_EVENT(ColormapNotify)
         ioncore_handle_colormap_notify(&(ev->xcolormap));
         break;
@@ -511,7 +514,6 @@ void ioncore_handle_buttonpress(XEvent *ev)
         }
     }
 }
-
 
 void ioncore_handle_keyboard(XEvent *ev)
 {

@@ -283,6 +283,20 @@ bool ioncore_do_handle_buttonpress(XButtonEvent *ev)
     return TRUE;
 }
 
+void ioncore_grab_pointer_motion(WRegion *reg,
+                         WMotionHandler *begin,
+                         WMotionHandler *motion,
+                         WButtonHandler *end,
+                         GrabHandler *keypress,
+                         GrabKilledHandler *killed){
+    if(reg==NULL)
+        return;
+
+    p_grabstate=ST_HELD;
+    watch_setup(&p_regwatch, (Obj*)reg, NULL);
+    ioncore_set_drag_handlers(reg, begin, motion, end, keypress, killed);
+}
+
 
 bool ioncore_do_handle_buttonrelease(XButtonEvent *ev)
 {
