@@ -7,11 +7,13 @@
  */
 
 #include <limits.h>
+#include <string.h>
 #include <ioncore/common.h>
 #include <ioncore/pointer.h>
 #include <ioncore/stacking.h>
 #include <ioncore/grab.h>
 #include <libextl/extl.h>
+#include <ioncore/xwindow.h>
 #include "menu.h"
 #include "mkmenu.h"
 
@@ -31,9 +33,9 @@ EXTL_EXPORT
 WMenu *mod_menu_do_menu(WMPlex *mplex, ExtlFn handler, ExtlTab tab,
                         ExtlTab param)
 {
+    char* tmps;
     WMenuCreateParams fnp;
     WMPlexAttachParams par=MPLEXATTACHPARAMS_INIT;
-
     fnp.handler=handler;
     fnp.tab=tab;
     fnp.pmenu_mode=FALSE;
@@ -41,10 +43,48 @@ WMenu *mod_menu_do_menu(WMPlex *mplex, ExtlFn handler, ExtlTab tab,
     fnp.big_mode=extl_table_is_bool_set(param, "big");
     fnp.initial=0;
     extl_table_gets_i(param, "initial", &(fnp.initial));
-    fnp.refg.x=0;
-    fnp.refg.y=0;
     fnp.refg.w=0;
     fnp.refg.h=0;
+
+    /* menu.c:menu_firstfit() interprets these as follows:
+     *  >= 0 => a pointer position to use as reference for the placement
+     *          the menu's position will be such that the pointer is slightly
+     *          outside (by menu.c:POINTER_OFFSET pixels) the menu
+     *  x < 0  => the center of the menu should be at width*(-x-1)/128
+     *  y < 0  => the center of the menu should be at height*(-x-1)/128
+     *            The menu position will be adjusted so that the full menu
+     *            is inside the viewing bounds.
+     */
+    if (extl_table_gets_s(param, "position", &tmps)) {
+        // When a position is supplied, the menu is placed relative to the screen
+        // like a P-menu.
+        mplex = &(region_screen_of((WRegion*)mplex)->mplex);
+
+        fnp.refg.x=-65; // default to centered if there is any "position" parameter
+        fnp.refg.y=-65; // This means every unrecognized word reads as "centered"
+
+        if (strstr(tmps, "pointer")) {
+            WRootWin *rootwin=region_rootwin_of((WRegion*)mplex);
+            xwindow_pointer_pos(WROOTWIN_ROOT(rootwin), &fnp.refg.x, &fnp.refg.y);
+        }
+        if (strstr(tmps, "north")) {
+            fnp.refg.y = -1;
+        }
+        if (strstr(tmps, "east")) {
+            fnp.refg.x = -129;
+        }
+        if (strstr(tmps, "south")) {
+            fnp.refg.y = -129;
+        }
+        if (strstr(tmps, "west")) {
+            fnp.refg.x = -1;
+        }
+    } else {
+        // If there is no "position" parameter, use the old behavior: 
+        //    bottom-left of the parent window (NOT the screen)
+        fnp.refg.x=-1;
+        fnp.refg.y=-129;
+    }
 
     par.flags=(MPLEX_ATTACH_SWITCHTO|
                MPLEX_ATTACH_LEVEL|

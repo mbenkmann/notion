@@ -287,6 +287,48 @@ static void get_placement_offs(WMenu *menu, int *xoff, int *yoff)
 #define MINIMUM_Y_VISIBILITY 20
 #define POINTER_OFFSET 5
 
+/* Apply adjustment to put the menu next to geom, but not so that geom is inside
+ * the menu. This is used when the placement in geom is the mouse pointer and
+ * to avoid erroneous activations we want the mouse cursor not immediately on
+ * a menu entry.
+ * The algorithm will always keep the full width of the menu in the visible area.
+ * For the vertical height of the menu you can specify a min_y_visibility.
+ * NOTE that only P menus can extend outside the visible area (and will scroll).
+ * non-P menus will be moved in menu_do_refit() to always be visible.
+ * For non-P menus you should always pass the menu height as min_y_visibility
+ * because the move from menu_do_refit() will not prevent the mouse pointer from
+ * overlapping the menu, unlike this function here.
+ */
+static void menu_placement_relative(WMenu *menu, WRectangle *geom, int min_y_visibility)
+{
+    const WRectangle *maxg = &REGION_GEOM(REGION_PARENT((WRegion*)menu));
+
+    int refg_x = geom->x;
+    geom->x -= geom->w/2;
+    geom->y += POINTER_OFFSET;
+
+    if(geom->y+min_y_visibility > maxg->y+maxg->h){
+        // if too little of the menu would be showing because
+        // it is too close to the bottom
+
+        // push y up to the minimum acceptable
+        geom->y = maxg->y+maxg->h-min_y_visibility;
+
+        // we still want to keep the pointer outside of the menu
+        // so try to place it to the right of the pointer
+        geom->x=refg_x+POINTER_OFFSET;
+
+        // if the menu would be partially or fully past the right border
+        if(geom->x+geom->w > maxg->x+maxg->w)
+            geom->x=refg_x-geom->w-POINTER_OFFSET; // then place it left of the pointer
+    }else{
+        if(geom->x<0) // if the menu would appear partially pushed out to the left
+            geom->x=0; // move it to 0
+        else if(geom->x+geom->w > maxg->x+maxg->w) // if the menu would be partially or fully past the right border
+            geom->x = maxg->x+maxg->w-geom->w; // align it with the right border
+    }
+}
+
 static void menu_firstfit(WMenu *menu, bool submenu, const WRectangle *refg)
 {
     WRectangle geom;
@@ -301,23 +343,7 @@ static void menu_firstfit(WMenu *menu, bool submenu, const WRectangle *refg)
         geom.y=refg->y;
 
         if(!submenu){
-            const WRectangle *maxg =
-                &REGION_GEOM(REGION_PARENT((WRegion*)menu));
-
-            geom.x-=geom.w/2;
-            geom.y+=POINTER_OFFSET;
-
-            if(geom.y+MINIMUM_Y_VISIBILITY>maxg->y+maxg->h){
-                geom.y=maxg->y+maxg->h-MINIMUM_Y_VISIBILITY;
-                geom.x=refg->x+POINTER_OFFSET;
-                if(geom.x+geom.w>maxg->x+maxg->w)
-                    geom.x=refg->x-geom.w-POINTER_OFFSET;
-            }else{
-                if(geom.x<0)
-                    geom.x=0;
-                else if(geom.x+geom.w>maxg->x+maxg->w)
-                    geom.x=maxg->x+maxg->w-geom.w;
-            }
+            menu_placement_relative(menu, &geom, MINIMUM_Y_VISIBILITY);
         }
     }else{
         const WRectangle *maxg=&(menu->last_fp.g);
@@ -338,8 +364,26 @@ static void menu_firstfit(WMenu *menu, bool submenu, const WRectangle *refg)
             if(geom.y<maxg->y)
                 geom.y=maxg->y;
         }else{
-            geom.x=maxg->x;
-            geom.y=maxg->y+maxg->h-geom.h;
+            geom.x=refg->x;
+            geom.y=refg->y;
+            bool adjust = (geom.x >= 0) && (geom.y >= 0);
+            if (geom.x < 0)
+                geom.x = (-(geom.x+1) * maxg->w) >> 7;
+
+            if (geom.y < 0)
+                geom.y = (-(geom.y+1) * maxg->h) >> 7;
+
+            if (adjust)
+                menu_placement_relative(menu, &geom, geom.h);
+            else {
+                // We want the center of the menu at the geom coords
+                geom.x -= geom.w/2;
+                if (geom.x < 0)
+                    geom.x = 0;
+                geom.y -= geom.h/2;
+                if (geom.y < 0)
+                    geom.y = 0;
+            }
         }
     }
 
