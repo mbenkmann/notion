@@ -329,8 +329,57 @@ static void menu_placement_relative(WMenu *menu, WRectangle *geom, int min_y_vis
     }
 }
 
+static void submenu_placement(WMenu *menu, WRectangle* geom,
+                              const WRectangle *refg, const WRectangle *maxg)
+{
+    if (menu->submenu_pos == 1) { // side placement
+        // First try to place the menu at the suggested coordinates, which are
+        // just to the right of the menu entry in the parent menu.
+        geom->x=refg->x;
+        geom->y=refg->y;
+
+        // if the menu would extend past the right bounds
+        if(geom->x+geom->w > maxg->x+maxg->w)
+            geom->x -= refg->w+geom->w; // move it left of the parent menu
+
+        int y_out = (geom->y+geom->h) - (maxg->y+maxg->h);
+        if(y_out > 0) // if part of the menu extends past the bottom bounds
+            geom->y -= y_out; // move it up just enough
+    } else {
+        // traditional placement
+        int l, r, t, b, xoff, yoff;
+
+        get_placement_offs(menu, &xoff, &yoff);
+        l=refg->x+xoff;
+        r=refg->x+refg->w+xoff;
+        t=refg->y-yoff;
+        b=refg->y+refg->h-yoff;
+
+        geom->x=MAXOF(l, r-geom->w);
+        if(geom->x+geom->w>maxg->x+maxg->w)
+            geom->x=maxg->x;
+
+        geom->y=MINOF(b-geom->h, t);
+        if(geom->y<maxg->y)
+            geom->y=maxg->y;
+    }
+}
+
 static void menu_firstfit(WMenu *menu, bool submenu, const WRectangle *refg)
 {
+    /*
+      refg->x,y: where to place the menu.
+                 In the case of a top-level menu
+                 this is sometimes a mouse pointer position, sometimes a
+                 position in some corner or the center of the screen
+                 In the case of a submenu, if the parent is a pmenu or
+                 if the parent has submenu_pos == 1, this is
+                 the suggested placement of the upper-left corner of the submenu
+                 If the parent is a normal menu with submenu_pos == 0, it's the
+                 upper-left corner of the parent menu.
+      refg->w,h: the dimensions of the parent menu
+    */
+
     WRectangle geom;
 
     calc_size(menu, &(geom.w), &(geom.h));
@@ -348,21 +397,7 @@ static void menu_firstfit(WMenu *menu, bool submenu, const WRectangle *refg)
     }else{
         const WRectangle *maxg=&(menu->last_fp.g);
         if(submenu){
-            int l, r, t, b, xoff, yoff;
-
-            get_placement_offs(menu, &xoff, &yoff);
-            l=refg->x+xoff;
-            r=refg->x+refg->w+xoff;
-            t=refg->y-yoff;
-            b=refg->y+refg->h-yoff;
-
-            geom.x=MAXOF(l, r-geom.w);
-            if(geom.x+geom.w>maxg->x+maxg->w)
-                geom.x=maxg->x;
-
-            geom.y=MINOF(b-geom.h, t);
-            if(geom.y<maxg->y)
-                geom.y=maxg->y;
+            submenu_placement(menu, &geom, refg, maxg);
         }else{
             geom.x=refg->x;
             geom.y=refg->y;
@@ -644,6 +679,7 @@ bool menu_init(WMenu *menu, WWindow *par, const WFitParams *fp,
     menu->tab=extl_ref_table(params->tab);
     menu->handler=extl_ref_fn(params->handler);
     menu->pmenu_mode=params->pmenu_mode;
+    menu->submenu_pos=params->submenu_pos;
     menu->big_mode=params->big_mode;
     /*menu->cycle_bindmap=NULL;*/
 
@@ -821,14 +857,12 @@ static void show_sub(WMenu *menu, int n)
     fnp.pmenu_mode=menu->pmenu_mode;
     fnp.big_mode=menu->big_mode;
     fnp.submenu_mode=TRUE;
+    fnp.submenu_pos=menu->submenu_pos;
 
-    if(menu->pmenu_mode){
-        fnp.refg.x=REGION_GEOM(menu).x+REGION_GEOM(menu).w;
-        fnp.refg.y=REGION_GEOM(menu).y+get_sub_y_off(menu, n);
-        fnp.refg.w=0;
-        fnp.refg.h=0;
-    }else{
-        fnp.refg=REGION_GEOM(menu);
+    fnp.refg=REGION_GEOM(menu);
+    if(menu->pmenu_mode || menu->submenu_pos > 0){
+        fnp.refg.x += fnp.refg.w;
+        fnp.refg.y += get_sub_y_off(menu, n);
     }
 
     fnp.tab=extl_table_none();

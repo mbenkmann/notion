@@ -35,6 +35,7 @@ DECLCLASS(WMenu){
 
     bool pmenu_mode;
     bool big_mode;
+    int submenu_pos;
     int n_entries, selected_entry;
     int first_entry, vis_entries;
     int max_entry_w, entry_h, entry_spacing;
@@ -61,6 +62,7 @@ DECLSTRUCT(WMenuCreateParams){
     bool pmenu_mode;
     bool submenu_mode;
     bool big_mode;
+    int submenu_pos;
     int initial;
     WRectangle refg;
 };

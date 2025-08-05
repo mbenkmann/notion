@@ -40,11 +40,16 @@ WMenu *mod_menu_do_menu(WMPlex *mplex, ExtlFn handler, ExtlTab tab,
     fnp.tab=tab;
     fnp.pmenu_mode=FALSE;
     fnp.submenu_mode=FALSE;
+    fnp.submenu_pos = 0;
     fnp.big_mode=extl_table_is_bool_set(param, "big");
     fnp.initial=0;
     extl_table_gets_i(param, "initial", &(fnp.initial));
     fnp.refg.w=0;
     fnp.refg.h=0;
+
+    if (extl_table_gets_s(param, "submenu", &tmps)) {
+        fnp.submenu_pos = (0 == strcmp(tmps, "side"));
+    }
 
     /* menu.c:menu_firstfit() interprets these as follows:
      *  >= 0 => a pointer position to use as reference for the placement
